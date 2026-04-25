@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help.com | Chess</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#05070D;
+  --nav:#0B0F1A;
+  --glass:rgba(255,255,255,0.03);
+  --border:rgba(255,255,255,0.07);
+  --accent:#7C5CFF;
+  --txt:#E4E4E4;
+  --txt2:#6B7280;
+  --ls:#E8E8E8;
+  --ds:#2C2C2C;
+  --r:14px;
+}
+body{background:linear-gradient(135deg,#0B0F1A 0%,#05070D 100%);color:var(--txt);font-family:'Inter',sans-serif;height:100vh;display:flex;overflow:hidden;font-size:14px}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--glass);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 16px;gap:8px;backdrop-filter:blur(12px);flex-shrink:0}
+.brand{font-size:20px;font-weight:700;color:#fff;text-decoration:none;padding:0 8px;margin-bottom:20px;letter-spacing:-.3px}
+.brand em{color:var(--accent);font-style:normal}
+.nav-lbl{font-size:10px;font-weight:600;color:var(--txt2);text-transform:uppercase;letter-spacing:.1em;padding:0 8px;margin-top:8px}
+.nav-a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--txt2);text-decoration:none;font-weight:500;transition:.2s;font-size:13.5px}
+.nav-a svg{width:18px;height:18px;flex-shrink:0;stroke-width:1.8}
+.nav-a:hover{color:var(--txt);background:rgba(255,255,255,0.04)}
+.nav-a.active{color:var(--accent);background:rgba(124,92,255,0.1)}
+
+/* CENTER */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px}
+.player-bar{width:calc(var(--bsz) + 28px);display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--glass);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(8px)}
+.pinfo{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#1e2030,#0d0f1a);border:1px solid var(--border);flex-shrink:0}
+.avatar.you{background:linear-gradient(135deg,var(--accent),#5533ff)}
+.pname{font-size:13px;font-weight:600}
+.prating{font-size:11px;color:var(--txt2);margin-top:1px}
+.timer{font-family:monospace;font-size:15px;font-weight:600;color:var(--txt)}
+
+/* BOARD */
+:root{--bsz:600px}
+.board-shell{position:relative;padding:14px;background:#141418;border-radius:14px;box-shadow:0 30px 70px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.05);flex-shrink:0}
+.board{width:var(--bsz);height:var(--bsz);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:6px;overflow:hidden}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+.sq.l{background:var(--ls)}
+.sq.d{background:var(--ds)}
+.sq.sel::before{content:'';position:absolute;inset:3px;border:2.5px solid var(--accent);border-radius:50%;box-shadow:0 0 12px rgba(124,92,255,.5);z-index:4;pointer-events:none}
+.sq.lm{background:rgba(124,92,255,.18)!important}
+.piece{width:86%;height:86%;background-size:contain;background-repeat:no-repeat;background-position:center;z-index:3;pointer-events:none;transition:transform .18s ease}
+.sq:hover .piece{transform:scale(1.06) translateY(-3px)}
+.hint{position:absolute;width:26%;height:26%;background:rgba(124,92,255,.38);border-radius:50%;box-shadow:0 0 8px rgba(124,92,255,.4);pointer-events:none;z-index:5}
+.cap-ring{position:absolute;width:78%;height:78%;border:4px solid rgba(124,92,255,.35);border-radius:50%;pointer-events:none;z-index:5}
+
+/* RIGHT PANEL */
+.rpanel{width:380px;background:var(--glass);border-left:1px solid var(--border);display:flex;flex-direction:column;backdrop-filter:blur(16px);flex-shrink:0}
+.tabs{display:flex;padding:20px 20px 0;gap:24px;border-bottom:1px solid var(--border)}
+.tab{padding-bottom:14px;font-size:13px;font-weight:600;color:var(--txt2);cursor:pointer;position:relative;transition:.2s}
+.tab.on{color:var(--txt)}
+.tab.on::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--accent);border-radius:2px 2px 0 0}
+.pbody{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.pbody::-webkit-scrollbar{width:4px}
+.pbody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:4px}
+.card{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.card-hd{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--txt2);margin-bottom:14px}
+.bm-row{display:flex;align-items:center;justify-content:space-between}
+.bm{font-size:48px;font-weight:800;color:#fff;line-height:1;letter-spacing:-1px}
+.eval{padding:4px 10px;background:rgba(124,92,255,.15);color:var(--accent);border-radius:20px;font-size:13px;font-weight:700;border:1px solid rgba(124,92,255,.2)}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12.5px}
+.detail-row:last-child{border:none}
+.detail-lbl{color:var(--txt2);font-weight:500}
+.detail-val{font-weight:600;color:var(--txt)}
+.cand{margin-bottom:12px}
+.cand:last-child{margin-bottom:0}
+.cand-top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;font-weight:500}
+.cand-score{color:var(--accent);font-weight:600}
+.bar{height:4px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
+.bar-f{height:100%;background:linear-gradient(90deg,var(--accent),rgba(124,92,255,.4));border-radius:4px;transition:width .5s ease}
+.hist{display:grid;grid-template-columns:32px 1fr 1fr;gap:2px}
+.hr{display:contents}
+.hr span{padding:6px 4px;font-size:12.5px;border-radius:4px}
+.hr:nth-child(odd) span{background:rgba(255,255,255,.02)}
+.hn{color:var(--txt2);font-weight:600}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:11px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--txt);font-size:13px;font-weight:600;cursor:pointer;transition:.2s;font-family:'Inter',sans-serif}
+.btn:hover{background:rgba(255,255,255,.08);transform:translateY(-1px)}
+.btn.pur{background:linear-gradient(135deg,var(--accent),#5533ff);border:none;grid-column:span 2}
+.btn.pur:hover{box-shadow:0 8px 24px rgba(124,92,255,.35)}
+
+/* STARTUP */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;z-index:999}
+.modal{background:#0a0b12;border:1px solid var(--border);border-radius:22px;padding:44px;width:460px;text-align:center;box-shadow:0 40px 80px rgba(0,0,0,.5)}
+.modal h2{font-size:24px;font-weight:700;margin-bottom:10px}
+.modal p{color:var(--txt2);margin-bottom:32px;line-height:1.6;font-size:14px}
+.side-btns{display:flex;gap:14px}
+.sbtn{flex:1;padding:30px 20px;border-radius:16px;border:1px solid var(--border);background:rgba(255,255,255,.03);cursor:pointer;transition:.3s;font-family:'Inter',sans-serif;font-size:15px;font-weight:700;color:var(--txt)}
+.sbtn:hover{border-color:var(--accent);transform:translateY(-4px);background:rgba(124,92,255,.05)}
+.sbtn.w{background:#fff;color:#000;border-color:#ccc}
+.sbtn.b{background:#141414;color:#fff;border-color:#333}
+
+/* ARROW CANVAS OVERLAY */
+.arrow-canvas{position:absolute;inset:0;z-index:20;pointer-events:none}
+
+/* BEST MOVE FROM/TO HIGHLIGHTS */
+.sq.bm-from{box-shadow:inset 0 0 18px rgba(59,130,246,.55)!important}
+.sq.bm-to{box-shadow:inset 0 0 18px rgba(124,92,255,.55)!important}
+.sq.bm-from .piece{filter:drop-shadow(0 0 6px rgba(59,130,246,.7)) drop-shadow(0 2px 4px rgba(0,0,0,.5))!important}
+
+/* CAPTURE RING */
+.sq.cap-target::after{content:'';position:absolute;inset:6px;border:3px solid rgba(220,50,80,.5);border-radius:50%;box-shadow:0 0 14px rgba(220,50,80,.35);z-index:6;pointer-events:none}
+
+/* CAPTURE FADE ANIM */
+@keyframes captureFade{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.5)}}
+.piece.fading{animation:captureFade .35s ease-out forwards}
+
+/* CAPTURED PIECES ROW */
+.captured-row{display:flex;align-items:center;gap:2px;min-height:22px;padding:0 4px;font-size:18px;letter-spacing:1px;color:#ccc}
+.cap-label{font-size:10px;font-weight:600;color:var(--txt2);text-transform:uppercase;margin-right:6px;letter-spacing:.08em}
+
+/* IMPROVED COORDINATES */
+.coord{position:absolute;font-size:10.5px;font-weight:700;color:#B0B0B0;opacity:1;pointer-events:none;z-index:2}
+.coord.r{left:3px;top:3px}
+.coord.f{right:3px;bottom:2px}
+.sq.l .coord{color:#777}
+.sq.d .coord{color:#B0B0B0}
+
+/* MOVE EXPLANATION */
+.move-expl{font-size:11px;color:var(--accent);margin-top:8px;font-weight:500;display:flex;align-items:center;gap:6px}
+.move-expl svg{width:14px;height:14px}
+
+/* THINKING INDICATOR */
+.thinking{color:var(--txt2);font-size:12px;display:flex;align-items:center;gap:8px}
+.thinking::before{content:'';width:8px;height:8px;background:var(--accent);border-radius:50%;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* ========== RESPONSIVE ========== */
+@media(max-width:1100px){
+  :root{--bsz:480px}
+  .sidebar{width:180px;padding:20px 12px}
+  .rpanel{width:320px}
+  .bm{font-size:36px}
+}
+
+@media(max-width:900px){
+  .sidebar{display:none}
+  .rpanel{width:300px}
+  :root{--bsz:420px}
+}
+
+@media(max-width:768px){
+  body{flex-direction:column;height:auto;overflow-y:auto}
+  .sidebar{display:none}
+  .center{padding:10px;gap:6px}
+  :root{--bsz:min(92vw, 92vh)}
+  .board-shell{padding:8px;border-radius:10px}
+  .board{width:calc(var(--bsz) - 16px);height:calc(var(--bsz) - 16px)}
+  .player-bar{width:calc(var(--bsz));padding:8px 10px;border-radius:10px}
+  .pname{font-size:12px}
+  .prating{font-size:10px}
+  .timer{font-size:13px}
+  .avatar{width:28px;height:28px}
+  .rpanel{width:100%;max-height:50vh;border-left:none;border-top:1px solid var(--border)}
+  .pbody{padding:12px;gap:10px}
+  .tabs{padding:14px 14px 0;gap:18px}
+  .bm{font-size:32px}
+  .card{padding:12px}
+  .card-hd{font-size:9px;margin-bottom:10px}
+  .btn{padding:14px;font-size:14px}
+  .btns{gap:8px}
+  .modal{width:90vw;padding:28px}
+  .sbtn{padding:20px 14px;font-size:14px}
+  .coord{font-size:9px}
+}
+
+@media(max-width:400px){
+  :root{--bsz:96vw}
+  .board-shell{padding:4px;border-radius:8px}
+  .player-bar{padding:6px 8px}
+  .rpanel{max-height:60vh}
+}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <a href="#" class="brand">Help<em>.com</em></a>
+  <a href="#" class="nav-a active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg>Play
+  </a>
+  <a href="#" class="nav-a">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>Puzzles
+  </a>
+  <a href="#" class="nav-a">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3C8 3 4.5 6 4.5 10c0 2.5 1.2 4.7 3 6.1V18h9v-1.9c1.8-1.4 3-3.6 3-6.1C19.5 6 16 3 12 3z"/><path d="M9 18v2h6v-2"/></svg>Learn
+  </a>
+  <a href="#" class="nav-a">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Train
+  </a>
+  <a href="#" class="nav-a">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="M16 3H8M12 3v4"/></svg>Watch
+  </a>
+  <a href="#" class="nav-a">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Community
+  </a>
+</nav>
+
+<main class="center">
+  <div class="player-bar" id="opp-bar">
+    <div class="pinfo"><div class="avatar"></div><div><div class="pname">Opponent</div><div class="prating">Engine • Adaptive</div></div></div>
+    <div class="captured-row" id="opp-caps"></div>
+    <div class="timer">10:00</div>
+  </div>
+  <div class="board-shell">
+    <div class="board" id="board"></div>
+    <canvas class="arrow-canvas" id="arrowCanvas"></canvas>
+  </div>
+  <div class="player-bar" id="you-bar">
+    <div class="pinfo"><div class="avatar you"></div><div><div class="pname">You</div><div class="prating">Playing now</div></div></div>
+    <div class="captured-row" id="your-caps"></div>
+    <div class="timer">10:00</div>
+  </div>
+</main>
+
+<aside class="rpanel">
+  <div class="tabs">
+    <div class="tab on">Analysis</div>
+    <div class="tab">Review</div>
+    <div class="tab">Explore</div>
+  </div>
+  <div class="pbody">
+    <div class="card">
+      <div class="card-hd">Recommended Move</div>
+      <div class="bm-row">
+        <span class="bm" id="bm">--</span>
+        <span class="eval" id="ev">+0.00</span>
+      </div>
+      <div class="move-expl" id="move-expl">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span id="expl-text">Awaiting analysis…</span>
+      </div>
+    </div>
+    <div class="card" id="opening-card" style="display:none">
+      <div class="card-hd">Opening</div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:4px" id="opening-name">—</div>
+      <div style="font-size:11.5px;color:var(--txt2);line-height:1.5" id="opening-desc">—</div>
+    </div>
+    <div class="card">
+      <div class="card-hd">Move Details</div>
+      <div class="detail-row"><span class="detail-lbl">Piece</span><span class="detail-val" id="dp">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">From</span><span class="detail-val" id="dfr">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">To</span><span class="detail-val" id="dto">—</span></div>
+      <div class="detail-row"><span class="detail-lbl">Capture</span><span class="detail-val" id="dc">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">Top Candidates</div>
+      <div id="cands"><div style="color:var(--txt2);font-size:12px">Waiting for engine…</div></div>
+    </div>
+    <div class="card" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div class="card-hd">Move History</div>
+      <div class="hist" id="hist" style="overflow-y:auto;flex:1"></div>
+    </div>
+    <div class="btns">
+      <button class="btn pur" id="eng-btn" onclick="toggleEngine()">Play vs Engine</button>
+      <button class="btn" onclick="undoMove()">← Undo</button>
+      <button class="btn" onclick="resetGame()">New Game</button>
+    </div>
+  </div>
+</aside>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h2>Help.com Chess</h2>
+    <p>Professional analysis platform. Select your color to begin.</p>
+    <div class="side-btns">
+      <button class="sbtn w" onclick="startGame('w')">♔ White</button>
+      <button class="sbtn b" onclick="startGame('b')">♚ Black</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const WP={
+  P:'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
+  N:'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
+  B:'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
+  R:'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
+  Q:'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
+  K:'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg',
+  p:'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg',
+  n:'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
+  b:'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
+  r:'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
+  q:'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
+  k:'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg'
+};
+const NAMES={p:'Pawn',n:'Knight',b:'Bishop',r:'Rook',q:'Queen',k:'King'};
+const VALS={p:1,n:3,b:3,r:5,q:9,k:0};
+const SYM_W={p:'♙',n:'♘',b:'♗',r:'♖',q:'♕'};
+const SYM_B={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛'};
+
+// OPENING BOOK — maps move sequences to opening names + descriptions
+const OPENINGS=[
+  {moves:'e4',name:'King\'s Pawn Opening',desc:'Controls the center and opens lines for bishop and queen.'},
+  {moves:'e4 e5',name:'Open Game',desc:'Classical symmetric center, leading to active piece play.'},
+  {moves:'e4 e5 Nf3',name:'King\'s Knight Opening',desc:'Develops the knight and attacks the e5 pawn.'},
+  {moves:'e4 e5 Nf3 Nc6',name:'King\'s Knight Game',desc:'Both sides develop naturally toward the center.'},
+  {moves:'e4 e5 Nf3 Nc6 Bb5',name:'Ruy López',desc:'One of the oldest and most classic openings — pressures the center indirectly.'},
+  {moves:'e4 e5 Nf3 Nc6 Bc4',name:'Italian Game',desc:'Targets the f7 square early, aiming for quick development.'},
+  {moves:'e4 e5 Nf3 Nc6 d4',name:'Scotch Game',desc:'Immediately challenges the center for open tactical play.'},
+  {moves:'e4 e5 Nf3 Nf6',name:'Petrov\'s Defense',desc:'Solid and symmetrical — Black mirrors White\'s play.'},
+  {moves:'e4 c5',name:'Sicilian Defense',desc:'The most popular response to e4 — creates imbalance and attacking chances.'},
+  {moves:'e4 c5 Nf3 d6',name:'Sicilian Najdorf',desc:'Aggressive and flexible — a favorite of world champions.'},
+  {moves:'e4 c5 Nf3 Nc6',name:'Sicilian Classical',desc:'Develops naturally, keeping options open.'},
+  {moves:'e4 c5 Nf3 e6',name:'Sicilian Kan / Paulsen',desc:'Flexible setup allowing multiple pawn structures.'},
+  {moves:'e4 e6',name:'French Defense',desc:'Solid but slightly passive — aims for a strong pawn chain.'},
+  {moves:'e4 e6 d4 d5',name:'French Defense — Main Line',desc:'Black challenges the center immediately.'},
+  {moves:'e4 c6',name:'Caro-Kann Defense',desc:'Very solid — aims for a strong pawn structure with easy development.'},
+  {moves:'e4 d5',name:'Scandinavian Defense',desc:'Directly challenges the e4 pawn — leads to early queen activity.'},
+  {moves:'e4 d6',name:'Pirc Defense',desc:'Hypermodern approach — lets White build a center then attacks it.'},
+  {moves:'e4 Nf6',name:'Alekhine\'s Defense',desc:'Provocative — invites White to overextend the pawns.'},
+  {moves:'d4',name:'Queen\'s Pawn Opening',desc:'Controls the center and supports a solid positional game.'},
+  {moves:'d4 d5',name:'Closed Game',desc:'Symmetric and solid — leads to strategic battles.'},
+  {moves:'d4 d5 c4',name:'Queen\'s Gambit',desc:'Offers a pawn to gain central control — not a true gambit.'},
+  {moves:'d4 d5 c4 e6',name:'Queen\'s Gambit Declined',desc:'Solid and reliable — Black maintains a strong center.'},
+  {moves:'d4 d5 c4 dxc4',name:'Queen\'s Gambit Accepted',desc:'Black takes the pawn but must play accurately.'},
+  {moves:'d4 d5 c4 c6',name:'Slav Defense',desc:'Solid defense supporting d5 without blocking the bishop.'},
+  {moves:'d4 Nf6',name:'Indian Defense',desc:'Flexible — delays committing the center pawns.'},
+  {moves:'d4 Nf6 c4 g6',name:'King\'s Indian Defense',desc:'Aggressive hypermodern setup — aims for a kingside attack.'},
+  {moves:'d4 Nf6 c4 e6',name:'Nimzo-Indian / Queen\'s Indian',desc:'Controls the center with pieces rather than pawns.'},
+  {moves:'d4 Nf6 c4 e6 Nc3 Bb4',name:'Nimzo-Indian Defense',desc:'Pins the knight and fights for central control.'},
+  {moves:'d4 Nf6 c4 c5',name:'Benoni Defense',desc:'Aggressive counter-attack against White\'s center.'},
+  {moves:'d4 f5',name:'Dutch Defense',desc:'Ambitious — fights for the e4 square immediately.'},
+  {moves:'Nf3',name:'Réti Opening',desc:'Flexible hypermodern approach — delays pawn commitments.'},
+  {moves:'c4',name:'English Opening',desc:'Controls d5 from the flank — versatile and strategic.'},
+  {moves:'g3',name:'King\'s Fianchetto',desc:'Prepares to develop the bishop to g2.'},
+];
+
+function detectOpening(){
+  const h=game.history();
+  if(h.length===0)return null;
+  let best=null;
+  const seq=h.join(' ');
+  for(const op of OPENINGS){
+    if(seq.startsWith(op.moves)&&(!best||op.moves.length>best.moves.length)){
+      best=op;
+    }
+  }
+  return best;
+}
+
+function showOpening(){
+  const op=detectOpening();
+  const card=document.getElementById('opening-card');
+  if(op){
+    card.style.display='';
+    document.getElementById('opening-name').innerText=op.name;
+    document.getElementById('opening-desc').innerText=op.desc;
+  } else if(game.history().length===0){
+    card.style.display='none';
+  }
+}
+
+let game=new Chess(),sf=null,side='w',sel=null,lm=null,auto=false,ready=false;
+let bestUci=null;
+let pendingInfo=null;
+let capturedByWhite=[], capturedByBlack=[];
+
+function startGame(s){
+  side=s;
+  document.getElementById('modal').style.display='none';
+  loadEngine();
+  sizeCanvas();
+  render();
+}
+
+function sizeCanvas(){
+  const c=document.getElementById('arrowCanvas');
+  const b=document.getElementById('board');
+  c.width=b.offsetWidth; c.height=b.offsetHeight;
+}
+
+function loadEngine(){
+  fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')
+    .then(r=>r.text()).then(code=>{
+      sf=new Worker(URL.createObjectURL(new Blob([code],{type:'application/javascript'})));
+      sf.onmessage=sfMsg;
+      sf.postMessage('uci');
+    });
+}
+
+function sfMsg(e){
+  const m=e.data;
+  if(m==='uciok')sf.postMessage('isready');
+  if(m==='readyok'){ready=true;analyze();}
+
+  // BUFFER info lines — do NOT update UI yet
+  if(m.startsWith('info')&&m.includes(' pv ')){
+    const sc=m.match(/score cp (-?\d+)/),mt=m.match(/score mate (-?\d+)/),pv=m.match(/ pv (\S+)/);
+    let score='',scoreNum=0;
+    if(sc){let v=parseInt(sc[1])/100;v=game.turn()==='w'?v:-v;score=(v>0?'+':'')+v.toFixed(2);scoreNum=v;}
+    else if(mt){let mm=parseInt(mt[1]);score='M'+Math.abs(mm);scoreNum=mm>0?99:-99;}
+    if(pv){
+      // Store latest info — will be committed on bestmove
+      pendingInfo={uci:pv[1],score,scoreNum};
+    }
+  }
+
+  // ONLY update UI when engine sends final bestmove
+  if(m.startsWith('bestmove')){
+    const bmMatch=m.match(/bestmove (\S+)/);
+    if(!bmMatch||bmMatch[1]==='(none)')return;
+    const uci=bmMatch[1];
+    // Use bestmove UCI directly (most reliable)
+    const t=new Chess(game.fen());
+    const mv=t.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});
+    const finalScore=pendingInfo?pendingInfo.score:'+0.00';
+    const finalScoreNum=pendingInfo?pendingInfo.scoreNum:0;
+
+    // NOW commit to UI — stable, no flicker
+    bestUci=uci;
+    document.getElementById('ev').innerText=finalScore;
+    document.getElementById('bm').innerText=mv?mv.san:uci;
+    if(mv){
+      document.getElementById('dp').innerText=NAMES[mv.piece]||'—';
+      document.getElementById('dfr').innerText=mv.from;
+      document.getElementById('dto').innerText=mv.to;
+      document.getElementById('dc').innerText=mv.captured?NAMES[mv.captured]+' (-'+VALS[mv.captured]+')':'None';
+      updateExplanation(mv,finalScoreNum);
+      updateCandidate(0,mv.san,finalScore);
+    }
+    render();
+
+    // Auto-play engine move
+    if(auto&&game.turn()!==side){
+      setTimeout(()=>{
+        const r=game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});
+        if(r){
+          lm={from:r.from,to:r.to};
+          if(r.captured) trackCapture(r);
+        }
+        afterMove();
+      },600);
+    }
+    pendingInfo=null;
+  }
+}
+
+function updateExplanation(mv,score){
+  let txt='';
+  if(mv.captured) txt='Wins material: captures '+NAMES[mv.captured];
+  else if(mv.san.includes('+')) txt='Gives check!';
+  else if(mv.san==='O-O'||mv.san==='O-O-O') txt='Castles for king safety';
+  else if((mv.to[1]==='4'||mv.to[1]==='5')&&(mv.to[0]==='d'||mv.to[0]==='e')) txt='Controls the center';
+  else if(score>1.5) txt='Strong advantage';
+  else if(score>0.5) txt='Slight edge — solid move';
+  else if(score<-0.5) txt='Defensive move';
+  else txt='Maintains balance';
+  document.getElementById('expl-text').innerText=txt;
+}
+
+function trackCapture(moveObj){
+  const sym=moveObj.color==='w'?SYM_B[moveObj.captured]:SYM_W[moveObj.captured];
+  if(moveObj.color==='w') capturedByWhite.push({sym,val:VALS[moveObj.captured]});
+  else capturedByBlack.push({sym,val:VALS[moveObj.captured]});
+  updateCapturedUI();
+}
+
+function updateCapturedUI(){
+  const fmt=(arr)=>{
+    if(!arr.length)return'';
+    const sorted=[...arr].sort((a,b)=>b.val-a.val);
+    const total=sorted.reduce((s,x)=>s+x.val,0);
+    return sorted.map(x=>x.sym).join('')+(total?' <span style="font-size:11px;color:var(--accent);font-weight:700">+'+total+'</span>':'');
+  };
+  // "your-caps" shows pieces YOU captured (opponent's pieces)
+  // "opp-caps" shows pieces OPPONENT captured (your pieces)
+  if(side==='w'){
+    document.getElementById('your-caps').innerHTML=fmt(capturedByWhite);
+    document.getElementById('opp-caps').innerHTML=fmt(capturedByBlack);
+  } else {
+    document.getElementById('your-caps').innerHTML=fmt(capturedByBlack);
+    document.getElementById('opp-caps').innerHTML=fmt(capturedByWhite);
+  }
+}
+
+const candData={};
+function updateCandidate(idx,san,score){
+  candData[idx]={san,score};
+  const el=document.getElementById('cands');
+  el.innerHTML=Object.entries(candData).slice(0,3).map(([i,c])=>{
+    const pct=Math.max(10,100-(parseInt(i)*28));
+    return`<div class="cand"><div class="cand-top"><span>${parseInt(i)+1}. ${c.san}</span><span class="cand-score">${c.score}</span></div><div class="bar"><div class="bar-f" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+}
+
+function render(){
+  const b=document.getElementById('board');
+  b.innerHTML='';
+  const flip=side==='b';
+  const bmFrom=bestUci?bestUci.slice(0,2):null;
+  const bmTo=bestUci?bestUci.slice(2,4):null;
+  // Check if best move is a capture
+  let bmIsCapture=false;
+  if(bmFrom&&bmTo){const t=new Chess(game.fen());const tm=t.move({from:bmFrom,to:bmTo,promotion:'q'});if(tm&&tm.captured)bmIsCapture=true;}
+
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const rank=flip?r+1:8-r;
+      const file=flip?String.fromCharCode(104-c):String.fromCharCode(97+c);
+      const sq=file+rank;
+      const light=(r+c)%2===0;
+      const div=document.createElement('div');
+      let cls='sq '+(light?'l':'d');
+      if(sel===sq)cls+=' sel';
+      if(lm&&(sq===lm.from||sq===lm.to))cls+=' lm';
+      if(bmFrom===sq)cls+=' bm-from';
+      if(bmTo===sq)cls+=' bm-to';
+      if(bmTo===sq&&bmIsCapture)cls+=' cap-target';
+      div.className=cls;
+      div.onclick=()=>clickSq(sq);
+      if(c===0){const cr=document.createElement('span');cr.className='coord r';cr.textContent=rank;div.appendChild(cr);}
+      if(r===7){const cf=document.createElement('span');cf.className='coord f';cf.textContent=file;div.appendChild(cf);}
+      const p=game.get(sq);
+      if(p){
+        const pe=document.createElement('div');
+        pe.className='piece';
+        const k=p.color==='w'?p.type.toUpperCase():p.type;
+        pe.style.backgroundImage=`url(${WP[k]})`;
+        if(p.color==='w')pe.style.filter='drop-shadow(0 0 3px rgba(255,255,255,0.3)) drop-shadow(0 3px 5px rgba(0,0,0,0.5))';
+        else pe.style.filter='drop-shadow(0 0 3px rgba(100,140,255,0.2)) drop-shadow(0 3px 5px rgba(0,0,0,0.7))';
+        div.appendChild(pe);
+      }
+      if(sel){
+        const mvs=game.moves({square:sel,verbose:true});
+        const mv=mvs.find(m=>m.to===sq);
+        if(mv){
+          const h=document.createElement('div');
+          h.className=mv.captured?'cap-ring':'hint';
+          div.appendChild(h);
+        }
+      }
+      b.appendChild(div);
+    }
+  }
+  updateHist();
+  drawArrow();
+}
+
+function drawArrow(){
+  const c=document.getElementById('arrowCanvas');
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  if(!bestUci)return;
+  const from=bestUci.slice(0,2), to=bestUci.slice(2,4);
+  const f=sqCenter(from), t=sqCenter(to);
+  if(!f||!t)return;
+
+  const dx=t.x-f.x, dy=t.y-f.y;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+  const ux=dx/dist, uy=dy/dist;
+  const headLen=14;
+  const ex=t.x-ux*headLen, ey=t.y-uy*headLen;
+
+  ctx.beginPath();
+  ctx.moveTo(f.x,f.y);
+  ctx.lineTo(ex,ey);
+  ctx.strokeStyle='rgba(124,92,255,0.7)';
+  ctx.lineWidth=5;
+  ctx.lineCap='round';
+  ctx.stroke();
+
+  // arrowhead
+  const angle=Math.atan2(dy,dx);
+  ctx.beginPath();
+  ctx.moveTo(t.x,t.y);
+  ctx.lineTo(t.x-headLen*Math.cos(angle-Math.PI/6),t.y-headLen*Math.sin(angle-Math.PI/6));
+  ctx.lineTo(t.x-headLen*Math.cos(angle+Math.PI/6),t.y-headLen*Math.sin(angle+Math.PI/6));
+  ctx.closePath();
+  ctx.fillStyle='rgba(124,92,255,0.8)';
+  ctx.fill();
+}
+
+function sqCenter(sq){
+  const flip=side==='b';
+  const fileIdx=sq.charCodeAt(0)-97;
+  const rankIdx=parseInt(sq[1])-1;
+  const bEl=document.getElementById('board');
+  const sqSize=bEl.offsetWidth/8;
+  const col=flip?7-fileIdx:fileIdx;
+  const row=flip?rankIdx:7-rankIdx;
+  return{x:col*sqSize+sqSize/2, y:row*sqSize+sqSize/2};
+}
+
+function clickSq(sq){
+  if(auto&&game.turn()!==side)return;
+  if(sel){
+    const mvs=game.moves({square:sel,verbose:true});
+    const mv=mvs.find(m=>m.to===sq);
+    if(mv){
+      const r=game.move({from:sel,to:sq,promotion:'q'});
+      if(r){
+        lm={from:r.from,to:r.to};
+        if(r.captured) trackCapture(r);
+      }
+      sel=null;
+      afterMove();
+      return;
+    }
+  }
+  const p=game.get(sq);
+  if(p&&p.color===game.turn()){sel=sq;}
+  else sel=null;
+  render();
+}
+
+function afterMove(){
+  bestUci=null;
+  pendingInfo=null;
+  Object.keys(candData).forEach(k=>{candData[k]={san:'…',score:'—'};});
+  document.getElementById('bm').innerHTML='<span class="thinking">Thinking…</span>';
+  document.getElementById('ev').innerText='—';
+  document.getElementById('expl-text').innerText='Engine is calculating…';
+  ['dp','dfr','dto','dc'].forEach(id=>document.getElementById(id).innerText='…');
+  render();
+  analyze();
+}
+
+function analyze(){
+  if(!sf||!ready||game.game_over())return;
+  sf.postMessage('stop');
+  sf.postMessage('setoption name MultiPV value 1');
+  sf.postMessage('position fen '+game.fen());
+  sf.postMessage('go depth 15');
+}
+
+function updateHist(){
+  const h=game.history({verbose:true});
+  let html='';
+  for(let i=0;i<h.length;i+=2)
+    html+=`<div class="hr"><span class="hn">${i/2+1}</span><span>${h[i].san}</span><span>${h[i+1]?h[i+1].san:''}</span></div>`;
+  document.getElementById('hist').innerHTML=html;
+}
+
+function toggleEngine(){
+  auto=!auto;
+  document.getElementById('eng-btn').innerText=auto?'Stop Engine':'Play vs Engine';
+  if(auto&&game.turn()!==side&&ready)analyze();
+}
+
+function undoMove(){
+  game.undo();if(auto)game.undo();
+  lm=null;sel=null;bestUci=null;render();analyze();
+}
+
+function resetGame(){
+  game.reset();lm=null;sel=null;bestUci=null;
+  capturedByWhite=[];capturedByBlack=[];
+  updateCapturedUI();
+  Object.keys(candData).forEach(k=>delete candData[k]);
+  document.getElementById('bm').innerText='--';
+  document.getElementById('ev').innerText='+0.00';
+  document.getElementById('expl-text').innerText='Awaiting analysis…';
+  ['dp','dfr','dto','dc'].forEach(id=>document.getElementById(id).innerText='—');
+  render();if(ready)analyze();
+}
+
+document.querySelectorAll('.tab').forEach((t)=>{
+  t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');}
+});
+window.addEventListener('resize',()=>{sizeCanvas();render();});
+</script>
+</body>
+</html>
